@@ -5,7 +5,31 @@
 #include <WiFi.h>
 #endif
 #include <Mesh.h>
+#include <WiFi.h>
+#include <WiFiClientSecure.h>
+#include <HTTPClient.h>
 
+static String callYandexFunction(const char* text) {
+#ifdef BOT_YANDEX_URL
+  if (WiFi.status() != WL_CONNECTED) return "";
+  WiFiClientSecure client;
+  client.setInsecure();
+  HTTPClient http;
+  http.setTimeout(4000);
+  if (!http.begin(client, BOT_YANDEX_URL)) {
+    return "";
+  }
+  http.addHeader("Content-Type", "application/json");
+  String payload = "{\"text\":\"" + String(text) + "\"}";
+  int code = http.POST(payload);
+  String reply = (code == 200) ? http.getString() : "";
+  http.end();
+  reply.trim();
+  return reply;
+#else
+  return "";
+#endif
+}
 #define CMD_APP_START                 1
 #define CMD_SEND_TXT_MSG              2
 #define CMD_SEND_CHANNEL_TXT_MSG      3
@@ -515,6 +539,16 @@ void MyMesh::onMessageRecv(const ContactInfo &from, mesh::Packet *pkt, uint32_t 
                            const char *text) {
   markConnectionActive(from); // in case this is from a server, and we have a connection
   queueMessage(from, TXT_TYPE_PLAIN, pkt, sender_timestamp, NULL, 0, text);
+   String msg = String(text);
+  msg.trim();
+  if (msg.equalsIgnoreCase("ping") || msg.equalsIgnoreCase("/ping") || msg.equalsIgnoreCase("!ping")) {
+    String reply = callYandexFunction(msg.c_str());
+    if (reply.length() > 0) {
+      uint32_t expected_ack = 0;
+      uint32_t est_timeout = 0;
+      sendMessage(from, getRTCClock()->getCurrentTimeUnique(), 0, reply.c_str(), expected_ack, est_timeout);
+    }
+  }
 }
 
 void MyMesh::onCommandDataRecv(const ContactInfo &from, mesh::Packet *pkt, uint32_t sender_timestamp, const char *text) {
