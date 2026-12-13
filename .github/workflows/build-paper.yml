@@ -22,10 +22,15 @@ jobs:
             -D BOT_WIFI_SSID=\"${{ secrets.WIFI_SSID }}\"
             -D BOT_WIFI_PASS=\"${{ secrets.WIFI_PASS }}\"
             -D BOT_YANDEX_URL=\"${{ secrets.YANDEX_URL }}\"
-        run: pio run -e Heltec_wireless_paper_companion_radio_usb
+        run: |
+          ENV_NAME=$(grep -rih '^\[env:.*wireless_paper.*companion_radio_usb' variants/ | head -n 1 | sed 's/\[env:\(.*\)\]/\1/' | tr -d '\r')
+          echo "Found environment: $ENV_NAME"
+          pio run -e "$ENV_NAME"
+          mkdir -p out
+          cp .pio/build/"$ENV_NAME"/*.bin out/
 
       - name: Upload firmware artifact
         uses: actions/upload-artifact@v4
         with:
           name: heltec-paper-yandex-bot
-          path: .pio/build/Heltec_wireless_paper_companion_radio_usb/*.bin
+          path: out/*.bin
