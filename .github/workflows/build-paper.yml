@@ -1,0 +1,31 @@
+name: Build Heltec Wireless Paper Bot
+
+on:
+  workflow_dispatch:
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.11'
+
+      - name: Install PlatformIO
+        run: pip install platformio
+
+      - name: Build firmware
+        env:
+          PLATFORMIO_BUILD_FLAGS: >-
+            -D BOT_WIFI_SSID=\"${{ secrets.WIFI_SSID }}\"
+            -D BOT_WIFI_PASS=\"${{ secrets.WIFI_PASS }}\"
+            -D BOT_YANDEX_URL=\"${{ secrets.YANDEX_URL }}\"
+        run: pio run -e Heltec_wireless_paper_companion_radio_usb
+
+      - name: Upload firmware artifact
+        uses: actions/upload-artifact@v4
+        with:
+          name: heltec-paper-yandex-bot
+          path: .pio/build/Heltec_wireless_paper_companion_radio_usb/*.bin
