@@ -632,11 +632,11 @@ void MyMesh::onChannelMessageRecv(const mesh::GroupChannel &channel, mesh::Packe
     _listener->onChannelMessageRecv(pkt, channel_details, text);
     _listener->onQueueSizeChanged(offline_queue_len);
   }
-   ChannelDetails chDetails;
+  ChannelDetails chDetails;
   if (getChannel(channel_idx, chDetails) && strcmp(chDetails.name, "#connections") == 0) {
     String reply = callYandexFunction(text);
     if (reply.length() > 0) {
-      sendGroupMessage(getRTCClock()->getCurrentTimeUnique(), channel, _prefs.node_name, reply.c_str(), reply.length());
+      sendGroupMessage(getRTCClock()->getCurrentTimeUnique(), chDetails.channel, _prefs.node_name, reply.c_str(), reply.length());
     }
   }
 }
