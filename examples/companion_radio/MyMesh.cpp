@@ -9,27 +9,42 @@
 #include <WiFiClientSecure.h>
 #include <HTTPClient.h>
 
+#include <WiFi.h>
+#include <WiFiClientSecure.h>
+#include <HTTPClient.h>
+
 static String callYandexFunction(const char* text) {
 #ifdef BOT_YANDEX_URL
   if (WiFi.status() != WL_CONNECTED) return "";
+
   WiFiClientSecure client;
   client.setInsecure();
+
   HTTPClient http;
   http.setTimeout(4000);
   if (!http.begin(client, BOT_YANDEX_URL)) {
     return "";
   }
   http.addHeader("Content-Type", "application/json");
-  String payload = "{\"text\":\"" + String(text) + "\"}";
+
+  String cleanText = String(text);
+  cleanText.replace("\\", "\\\\");
+  cleanText.replace("\"", "\\\"");
+  cleanText.replace("\n", " ");
+  cleanText.replace("\r", "");
+
+  String payload = "{\"text\":\"" + cleanText + "\"}";
   int code = http.POST(payload);
   String reply = (code == 200) ? http.getString() : "";
   http.end();
+
   reply.trim();
   return reply;
 #else
   return "";
 #endif
 }
+
 #define CMD_APP_START                 1
 #define CMD_SEND_TXT_MSG              2
 #define CMD_SEND_CHANNEL_TXT_MSG      3
@@ -616,6 +631,13 @@ void MyMesh::onChannelMessageRecv(const mesh::GroupChannel &channel, mesh::Packe
     }
     _listener->onChannelMessageRecv(pkt, channel_details, text);
     _listener->onQueueSizeChanged(offline_queue_len);
+  }
+   ChannelDetails chDetails;
+  if (getChannel(channel_idx, chDetails) && strcmp(chDetails.name, "#connections") == 0) {
+    String reply = callYandexFunction(text);
+    if (reply.length() > 0) {
+      sendGroupMessage(getRTCClock()->getCurrentTimeUnique(), channel, _prefs.node_name, reply.c_str(), reply.length());
+    }
   }
 }
 
