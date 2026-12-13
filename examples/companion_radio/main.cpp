@@ -1,6 +1,7 @@
 #include <Arduino.h>   // needed for PlatformIO
 #include <Mesh.h>
 #include "MyMesh.h"
+#include <WiFi.h> //добавил 13/12/26
 
 #if defined(ENABLE_WIFI_INTERFACE) && defined(ENABLE_ESP_MDNS)
 #define HAS_ESP_MDNS
@@ -328,7 +329,10 @@ void setup() {
   if (disp != NULL) disp->setBusyHook(loopDuringDisplayRefresh);
 #endif
 #endif
-
+#ifdef BOT_WIFI_SSID
+  WiFi.mode(WIFI_STA);
+  WiFi.begin(BOT_WIFI_SSID, BOT_WIFI_PASS);
+#endif
   board.onBootComplete();
 }
 
