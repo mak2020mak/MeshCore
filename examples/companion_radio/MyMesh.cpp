@@ -2684,7 +2684,7 @@ void MyMesh::loop() {
       // Ищем слот, в который сохранён канал #meshtastic
       for (int i = 0; i < MAX_GROUP_CHANNELS; i++) {
         if (getChannel(i, chDetails) && strcmp(chDetails.name, "#meshtastic") == 0) {
-          sendGroupMessage(getRTCClock()->getCurrentTimeUnique(), chDetails.channel, _prefs.node_name, incomingMsg.c_str());
+          sendGroupMessage(getRTCClock()->getCurrentTimeUnique(), chDetails.channel, _prefs.node_name, incomingMsg.c_str(), incomingMsg.length());
           break;
         }
       }
