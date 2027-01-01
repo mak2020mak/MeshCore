@@ -13,6 +13,31 @@
 #include <WiFiClientSecure.h>
 #include <HTTPClient.h>
 
+static unsigned long lastPollTime = 0;
+const unsigned long POLL_INTERVAL_MS = 60000; // Опрос каждые 60 секунд
+String callYandexFunctionPoll() {
+  if (WiFi.status() != WL_CONNECTED) return "";
+
+  WiFiClientSecure client;
+  client.setInsecure();
+  HTTPClient http;
+
+  // Укажите URL вашей Яндекс Функции с параметром ?action=poll
+  String pollUrl = "https://functions.yandexcloud.net/d4edpja0i3oe7ealnh17?action=poll";
+  
+  if (http.begin(client, pollUrl)) {
+    http.setTimeout(3000); // Таймаут 3 секунды, чтобы не подвешивать радиоэфир
+    int httpCode = http.GET();
+    String payload = "";
+    if (httpCode == 200) {
+      payload = http.getString();
+      payload.trim();
+    }
+    http.end();
+    return payload;
+  }
+  return "";
+}
 static String callYandexFunction(const char* text) {
 #ifdef BOT_YANDEX_URL
   if (WiFi.status() != WL_CONNECTED) return "";
@@ -2649,7 +2674,22 @@ void MyMesh::checkSerialInterface() {
 
 void MyMesh::loop() {
   BaseChatMesh::loop();
-
+ // Периодический опрос Яндекс Функции для пересылки из Meshtastic в #meshtastic
+  if (millis() - lastPollTime >= POLL_INTERVAL_MS) {
+    lastPollTime = millis();
+    
+    String incomingMsg = callYandexFunctionPoll();
+    if (incomingMsg.length() > 0) {
+      ChannelDetails chDetails;
+      // Ищем слот, в который сохранён канал #meshtastic
+      for (int i = 0; i < MAX_GROUP_CHANNELS; i++) {
+        if (getChannel(i, chDetails) && strcmp(chDetails.name, "#meshtastic") == 0) {
+          sendGroupMessage(getRTCClock()->getCurrentTimeUnique(), chDetails.channel, _prefs.node_name, incomingMsg.c_str());
+          break;
+        }
+      }
+    }
+  }
   if (_cli_rescue) {
     checkCLIRescueCmd();
   } else {
